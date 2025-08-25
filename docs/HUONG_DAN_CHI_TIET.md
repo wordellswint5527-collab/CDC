@@ -202,3 +202,4 @@ Dự án Data Warehouse Gemini Store cung cấp một giải pháp hoàn chỉnh
 - Mở rộng và bảo trì dễ dàng
 
 Hệ thống được thiết kế để có thể mở rộng và tích hợp với các công cụ khác trong tương lai.
+

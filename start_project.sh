@@ -72,3 +72,4 @@ echo "💡 De tao dashboard tu dong, chay:"
 echo "   python3 scripts/create_metabase_dashboard.py"
 echo
 read -p "Nhan Enter de thoat..."
+

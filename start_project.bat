@@ -71,3 +71,4 @@ echo 💡 De tao dashboard tu dong, chay:
 echo    python scripts/create_metabase_dashboard.py
 echo.
 pause
+

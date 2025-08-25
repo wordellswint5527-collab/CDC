@@ -45,3 +45,4 @@ CDC/
 - Docker và Docker Compose
 - Python 3.8+
 - PostgreSQL 13+
+

@@ -337,3 +337,4 @@ class MetabaseDashboardCreator:
 if __name__ == "__main__":
     creator = MetabaseDashboardCreator()
     creator.run()
+

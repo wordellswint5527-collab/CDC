@@ -74,3 +74,4 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"❌ Lỗi kết nối: {e}")
         print("Hãy đảm bảo Docker containers đang chạy: docker-compose up -d")
+
