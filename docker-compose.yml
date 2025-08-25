@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Source Database (OLTP)
+  postgres-oltp:
+    image: postgres:13
+    container_name: gemini-store-oltp
+    environment:
+      POSTGRES_DB: gemini_store_oltp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_oltp_data:/var/lib/postgresql/data
+      - ./sql/init_oltp.sql:/docker-entrypoint-initdb.d/init_oltp.sql
+    networks:
+      - gemini-network
+
+  # PostgreSQL Data Warehouse
+  postgres-dwh:
+    image: postgres:13
+    container_name: gemini-store-dwh
+    environment:
+      POSTGRES_DB: gemini_store_dwh
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_dwh_data:/var/lib/postgresql/data
+      - ./sql/init_dwh.sql:/docker-entrypoint-initdb.d/init_dwh.sql
+    networks:
+      - gemini-network
+
+  # Metabase for BI
+  metabase:
+    image: metabase/metabase:latest
+    container_name: gemini-metabase
+    ports:
+      - "3000:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: postgres
+      MB_DB_PASS: postgres123
+      MB_DB_HOST: postgres-metabase
+    depends_on:
+      - postgres-metabase
+    networks:
+      - gemini-network
+
+  # PostgreSQL for Metabase
+  postgres-metabase:
+    image: postgres:13
+    container_name: metabase-postgres
+    environment:
+      POSTGRES_DB: metabase
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5434:5432"
+    volumes:
+      - metabase_data:/var/lib/postgresql/data
+    networks:
+      - gemini-network
+
+volumes:
+  postgres_oltp_data:
+  postgres_dwh_data:
+  metabase_data:
+
+networks:
+  gemini-network:
+    driver: bridge
