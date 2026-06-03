@@ -62,15 +62,17 @@ def get_dwh_session():
 if __name__ == "__main__":
     try:
         oltp_engine = get_oltp_engine()
-        oltp_engine.connect()
+        with oltp_engine.connect():
+            pass
         print("✅ Kết nối OLTP thành công!")
         oltp_engine.dispose()
-        
+
         dwh_engine = get_dwh_engine()
-        dwh_engine.connect()
+        with dwh_engine.connect():
+            pass
         print("✅ Kết nối DWH thành công!")
         dwh_engine.dispose()
-        
+
     except Exception as e:
         print(f"❌ Lỗi kết nối: {e}")
         print("Hãy đảm bảo Docker containers đang chạy: docker-compose up -d")
