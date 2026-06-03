@@ -13,10 +13,11 @@ from config.database_config import get_oltp_engine, get_dwh_engine
 def wait_for_database(engine, max_attempts=30):
     """Chờ database khởi động"""
     print("⏳ Chờ database khởi động...")
-    
+
     for attempt in range(max_attempts):
         try:
-            engine.connect()
+            with engine.connect():
+                pass
             print("✅ Database đã sẵn sàng!")
             return True
         except Exception as e:
@@ -26,19 +27,20 @@ def wait_for_database(engine, max_attempts=30):
             else:
                 print(f"❌ Không thể kết nối database sau {max_attempts} lần thử")
                 return False
-    
+
     return False
 
 def check_oltp_tables(engine):
     """Kiểm tra các bảng trong OLTP database"""
     print("\n📊 Kiểm tra bảng trong OLTP database...")
-    
+
     expected_tables = ['users', 'categories', 'brands', 'products', 'orders', 'order_items']
-    
+
     for table in expected_tables:
         try:
-            result = engine.execute(text(f"SELECT COUNT(*) FROM {table}"))
-            count = result.fetchone()[0]
+            with engine.connect() as conn:
+                result = conn.execute(text(f"SELECT COUNT(*) FROM {table}"))
+                count = result.fetchone()[0]
             print(f"   ✅ {table}: {count:,} bản ghi")
         except Exception as e:
             print(f"   ❌ {table}: Lỗi - {e}")
@@ -46,13 +48,14 @@ def check_oltp_tables(engine):
 def check_dwh_tables(engine):
     """Kiểm tra các bảng trong DWH database"""
     print("\n📊 Kiểm tra bảng trong DWH database...")
-    
+
     expected_tables = ['dim_date', 'dim_customer', 'dim_product', 'fact_sales', 'etl_log', 'cdc_tracking']
-    
+
     for table in expected_tables:
         try:
-            result = engine.execute(text(f"SELECT COUNT(*) FROM {table}"))
-            count = result.fetchone()[0]
+            with engine.connect() as conn:
+                result = conn.execute(text(f"SELECT COUNT(*) FROM {table}"))
+                count = result.fetchone()[0]
             print(f"   ✅ {table}: {count:,} bản ghi")
         except Exception as e:
             print(f"   ❌ {table}: Lỗi - {e}")
@@ -60,12 +63,12 @@ def check_dwh_tables(engine):
 def run_sample_queries(dwh_engine):
     """Chạy một số câu query mẫu để kiểm tra dữ liệu"""
     print("\n🔍 Chạy câu query mẫu...")
-    
+
     queries = [
         {
             'name': 'Tổng doanh thu theo tháng',
             'sql': """
-                SELECT 
+                SELECT
                     d.year, d.month, d.month_name,
                     SUM(f.total_amount) as total_revenue,
                     COUNT(DISTINCT f.order_id) as total_orders
@@ -79,7 +82,7 @@ def run_sample_queries(dwh_engine):
         {
             'name': 'Top 5 sản phẩm bán chạy nhất',
             'sql': """
-                SELECT 
+                SELECT
                     p.product_name,
                     p.category_name,
                     p.brand_name,
@@ -95,7 +98,7 @@ def run_sample_queries(dwh_engine):
         {
             'name': 'Top 5 khách hàng mua nhiều nhất',
             'sql': """
-                SELECT 
+                SELECT
                     c.customer_name,
                     c.city,
                     c.state,
@@ -111,7 +114,7 @@ def run_sample_queries(dwh_engine):
         {
             'name': 'Doanh thu theo thành phố',
             'sql': """
-                SELECT 
+                SELECT
                     c.city,
                     c.state,
                     COUNT(DISTINCT f.order_id) as total_orders,
@@ -124,31 +127,32 @@ def run_sample_queries(dwh_engine):
             """
         }
     ]
-    
+
     for query_info in queries:
         try:
             print(f"\n📈 {query_info['name']}:")
-            result = dwh_engine.execute(text(query_info['sql']))
-            rows = result.fetchall()
-            
+            with dwh_engine.connect() as conn:
+                result = conn.execute(text(query_info['sql']))
+                rows = result.fetchall()
+                columns = result.keys()
+
             if rows:
                 # In header
-                columns = result.keys()
                 header = " | ".join(str(col) for col in columns)
                 print("   " + "-" * len(header))
                 print("   " + header)
                 print("   " + "-" * len(header))
-                
+
                 # In data
                 for row in rows[:5]:  # Chỉ in 5 dòng đầu
                     data = " | ".join(str(val) for val in row)
                     print("   " + data)
-                
+
                 if len(rows) > 5:
                     print(f"   ... và {len(rows) - 5} dòng khác")
             else:
                 print("   ℹ️ Không có dữ liệu")
-                
+
         except Exception as e:
             print(f"   ❌ Lỗi: {e}")
 
@@ -156,38 +160,38 @@ def main():
     """Hàm chính"""
     print("🚀 Thiết lập và kiểm tra Database Data Warehouse")
     print("=" * 60)
-    
+
     # Kiểm tra OLTP database
     print("\n1️⃣ Kiểm tra OLTP database...")
     oltp_engine = get_oltp_engine()
-    
+
     if not wait_for_database(oltp_engine):
         print("❌ Không thể kết nối OLTP database")
         return
-    
+
     check_oltp_tables(oltp_engine)
-    
+
     # Kiểm tra DWH database
     print("\n2️⃣ Kiểm tra DWH database...")
     dwh_engine = get_dwh_engine()
-    
+
     if not wait_for_database(dwh_engine):
         print("❌ Không thể kết nối DWH database")
         return
-    
+
     check_dwh_tables(dwh_engine)
-    
+
     # Chạy câu query mẫu
     print("\n3️⃣ Chạy câu query mẫu...")
     run_sample_queries(dwh_engine)
-    
+
     print("\n" + "=" * 60)
     print("✅ Hoàn thành kiểm tra database!")
     print("\n📋 Hướng dẫn tiếp theo:")
     print("   1. Nếu dữ liệu chưa có, chạy: python scripts/generate_mock_data.py")
     print("   2. Chạy ETL pipeline: python scripts/etl_pipeline.py")
     print("   3. Truy cập Metabase: http://localhost:3000")
-    
+
     # Đóng kết nối
     oltp_engine.dispose()
     dwh_engine.dispose()
